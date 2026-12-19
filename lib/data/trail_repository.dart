@@ -1,0 +1,12 @@
+import '../models/hike_stats.dart';
+import '../models/trail.dart';
+
+/// Contract for where trail data comes from.
+/// Implement it with local storage, Supabase, GPX files, etc.
+abstract class TrailRepository {
+  Trail get featuredTrail;
+  List<Trail> nearbyTrails();
+  List<CommunityTrail> communityTrails();
+  HikeStats hikeStats();
+  List<OfflineMap> offlineMaps();
+}
