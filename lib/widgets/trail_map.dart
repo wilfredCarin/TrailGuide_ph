@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 
 /// Drawn placeholder. Replace with a real MapLibre map later.
+/// [progress] (0 to 1) moves the hiker dot along the drawn trail.
 class TrailMap extends StatelessWidget {
   final double? height;
-  final Offset dot;
+  final double progress;
+  final bool offTrail;
 
-  const TrailMap({super.key, this.height, this.dot = const Offset(0.1, 0.9)});
+  const TrailMap({super.key, this.height, this.progress = 0, this.offTrail = false});
 
   @override
   Widget build(BuildContext context) {
@@ -16,16 +18,17 @@ class TrailMap extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: MapPainter(dot), size: Size.infinite),
+        child: CustomPaint(painter: MapPainter(progress, offTrail), size: Size.infinite),
       ),
     );
   }
 }
 
 class MapPainter extends CustomPainter {
-  final Offset dot;
+  final double progress;
+  final bool offTrail;
 
-  MapPainter(this.dot);
+  MapPainter(this.progress, this.offTrail);
 
   @override
   void paint(Canvas canvas, Size s) {
@@ -65,11 +68,15 @@ class MapPainter extends CustomPainter {
     canvas.drawCircle(summit, 10, Paint()..color = Colors.white);
     canvas.drawCircle(summit, 7, Paint()..color = AppColors.rust);
 
-    final you = Offset(s.width * dot.dx, s.height * dot.dy);
+    // Put the hiker dot at `progress` along the drawn trail.
+    final metric = path.computeMetrics().first;
+    final tangent = metric.getTangentForOffset(metric.length * progress.clamp(0.0, 1.0));
+    final you = tangent?.position ?? Offset(s.width * 0.1, s.height * 0.9);
     canvas.drawCircle(you, 12, Paint()..color = Colors.white);
-    canvas.drawCircle(you, 8, Paint()..color = AppColors.blue);
+    canvas.drawCircle(you, 8, Paint()..color = offTrail ? AppColors.rust : AppColors.blue);
   }
 
   @override
-  bool shouldRepaint(covariant MapPainter old) => old.dot != dot;
+  bool shouldRepaint(covariant MapPainter old) =>
+      old.progress != progress || old.offTrail != offTrail;
 }

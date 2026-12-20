@@ -7,6 +7,9 @@ class LabeledField extends StatelessWidget {
   final String hint;
   final bool obscure;
   final TextInputType? keyboardType;
+  final TextEditingController? controller;
+  final FormFieldValidator<String>? validator;
+  final TextInputAction? textInputAction;
 
   const LabeledField(
     this.label,
@@ -14,6 +17,9 @@ class LabeledField extends StatelessWidget {
     super.key,
     this.obscure = false,
     this.keyboardType,
+    this.controller,
+    this.validator,
+    this.textInputAction,
   });
 
   @override
@@ -25,9 +31,13 @@ class LabeledField extends StatelessWidget {
         children: [
           Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          TextField(
+          TextFormField(
+            controller: controller,
             obscureText: obscure,
             keyboardType: keyboardType,
+            validator: validator,
+            textInputAction: textInputAction,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             decoration: InputDecoration(
               hintText: hint,
               filled: true,
