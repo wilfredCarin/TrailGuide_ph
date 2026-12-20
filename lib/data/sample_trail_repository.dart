@@ -1,9 +1,24 @@
+import '../models/geo_point.dart';
 import '../models/hike_stats.dart';
 import '../models/trail.dart';
+import '../models/trail_route.dart';
 import 'trail_repository.dart';
 
 /// Fake data for the mockup. Replace later with a real data source.
 class SampleTrailRepository implements TrailRepository {
+  // A made-up test route near Cebu City. It is NOT a real hiking trail.
+  static const List<GeoPoint> _testRoutePoints = [
+    GeoPoint(10.3100, 123.8900),
+    GeoPoint(10.3110, 123.8908),
+    GeoPoint(10.3120, 123.8915),
+    GeoPoint(10.3135, 123.8918),
+    GeoPoint(10.3150, 123.8925),
+    GeoPoint(10.3162, 123.8938),
+    GeoPoint(10.3170, 123.8950),
+    GeoPoint(10.3185, 123.8955),
+    GeoPoint(10.3200, 123.8962),
+  ];
+
   @override
   Trail get featuredTrail => const Trail(
         name: 'Osmeña Peak',
@@ -44,4 +59,8 @@ class SampleTrailRepository implements TrailRepository {
         OfflineMap('Dalaguete area', 18),
         OfflineMap('Badian and Moalboal', 22),
       ];
+
+  @override
+  TrailRoute routeFor(Trail trail) =>
+      TrailRoute('${trail.name} (test route)', _testRoutePoints);
 }
