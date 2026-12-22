@@ -1,14 +1,12 @@
 import '../models/voice_option.dart';
 import 'voice_guide.dart';
 
-/// Placeholder that lists voices but says nothing yet.
+/// Placeholder that lists voices but says nothing.
 class SilentVoiceGuide implements VoiceGuide {
   @override
   List<VoiceOption> get options => const [
-        VoiceOption('Filipino · Female', "Uses your phone's offline voices"),
-        VoiceOption('Filipino · Male', 'Installed on this phone'),
-        VoiceOption('English · Female', 'Installed on this phone'),
-        VoiceOption('English · Male', 'Installed on this phone'),
+        VoiceOption('Filipino · Female', 'Silent placeholder', locale: 'fil-PH'),
+        VoiceOption('English · Female', 'Silent placeholder'),
       ];
 
   @override
@@ -17,4 +15,7 @@ class SilentVoiceGuide implements VoiceGuide {
     required int voiceIndex,
     required double speed,
   }) async {}
+
+  @override
+  Future<void> stop() async {}
 }

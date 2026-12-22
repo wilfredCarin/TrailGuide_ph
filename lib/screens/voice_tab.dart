@@ -2,30 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../core/app_colors.dart';
 import '../core/app_services.dart';
+import '../models/voice_option.dart';
+import '../navigation/instruction.dart';
+import '../navigation/phrase_book.dart';
+import '../services/voice_settings_controller.dart';
 import '../widgets/app_button.dart';
 import '../widgets/section_heading.dart';
 
-class VoiceTab extends StatefulWidget {
+class VoiceTab extends StatelessWidget {
   const VoiceTab({super.key});
 
-  @override
-  State<VoiceTab> createState() => _VoiceTabState();
-}
-
-class _VoiceTabState extends State<VoiceTab> {
-  int voice = 0;
-  double speed = 1.0;
-  bool offTrail = true;
-  bool every100 = false;
-  bool vibrate = true;
-
-  Widget _voiceTile(int i, String name, String note) {
-    final selected = voice == i;
+  Widget _voiceTile(VoiceSettingsController c, int index, VoiceOption option) {
+    final selected = c.value.voiceIndex == index;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() => voice = i),
+        onTap: () => c.update(c.value.copyWith(voiceIndex: index)),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -43,12 +36,14 @@ class _VoiceTabState extends State<VoiceTab> {
                 color: AppColors.green,
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(note, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(option.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(option.note, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                  ],
+                ),
               ),
             ],
           ),
@@ -72,63 +67,81 @@ class _VoiceTabState extends State<VoiceTab> {
     );
   }
 
-  Future<void> _preview() async {
-    await AppServices.voice.speak(
-      'Turn left at the fork',
-      voiceIndex: voice,
-      speed: speed,
+  Future<void> _preview(BuildContext context) async {
+    final settings = AppServices.voiceSettings.value;
+    final guide = AppServices.voice;
+    final option = guide.options[settings.voiceIndex.clamp(0, guide.options.length - 1).toInt()];
+    final phrases = PhraseBook.forLocale(option.locale);
+    const sampleTurn = Instruction(0, TurnDirection.left, TurnSharpness.normal);
+
+    await guide.speak(
+      phrases.turnAhead(100, sampleTurn),
+      voiceIndex: settings.voiceIndex,
+      speed: settings.speed,
     );
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Voice preview comes later with text-to-speech.')),
+      const SnackBar(
+        content: Text('Playing the preview. If you hear nothing, check the phone’s text-to-speech voices.'),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final controller = AppServices.voiceSettings;
     final options = AppServices.voice.options;
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const SectionHeading('Settings', 'Voice guide'),
-        for (var i = 0; i < options.length; i++)
-          _voiceTile(i, options[i].name, options[i].note),
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-          margin: const EdgeInsets.only(bottom: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final s = controller.value;
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const SectionHeading('Settings', 'Voice guide'),
+            for (var i = 0; i < options.length; i++) _voiceTile(controller, i, options[i]),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
                 children: [
-                  const Text('Speed', style: TextStyle(fontWeight: FontWeight.w600)),
-                  Text('${speed.toStringAsFixed(1)}x',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Speed', style: TextStyle(fontWeight: FontWeight.w600)),
+                      Text('${s.speed.toStringAsFixed(1)}x',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  Slider(
+                    value: s.speed.clamp(0.5, 1.5).toDouble(),
+                    min: 0.5,
+                    max: 1.5,
+                    divisions: 10,
+                    activeColor: AppColors.green,
+                    onChanged: (v) => controller.update(s.copyWith(speed: v), save: false),
+                    onChangeEnd: (v) => controller.update(controller.value.copyWith(speed: v)),
+                  ),
                 ],
               ),
-              Slider(
-                value: speed,
-                min: 0.5,
-                max: 1.5,
-                divisions: 10,
-                activeColor: AppColors.green,
-                onChanged: (v) => setState(() => speed = v),
-              ),
-            ],
-          ),
-        ),
-        _toggle('Off-trail alerts', offTrail, (v) => setState(() => offTrail = v)),
-        _toggle('Announce every 100 m', every100, (v) => setState(() => every100 = v)),
-        _toggle('Vibrate on turns', vibrate, (v) => setState(() => vibrate = v)),
-        const SizedBox(height: 10),
-        AppButton('Preview voice', onPressed: _preview),
-      ],
+            ),
+            _toggle('Off-trail alerts', s.offTrailAlerts,
+                (v) => controller.update(s.copyWith(offTrailAlerts: v))),
+            _toggle('Announce every 100 m', s.announceEvery100,
+                (v) => controller.update(s.copyWith(announceEvery100: v))),
+            _toggle('Vibrate on turns', s.vibrateOnTurns,
+                (v) => controller.update(s.copyWith(vibrateOnTurns: v))),
+            const SizedBox(height: 10),
+            AppButton('Preview voice', onPressed: () => _preview(context)),
+          ],
+        );
+      },
     );
   }
 }

@@ -76,7 +76,7 @@ class TrailDetailScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 AppButton(
                   'Start hike with voice guide',
-                  onPressed: () => AppNavigator.push(context, const NavigationScreen()),
+                  onPressed: () => AppNavigator.push(context, NavigationScreen(trail: trail)),
                 ),
               ],
             ),
