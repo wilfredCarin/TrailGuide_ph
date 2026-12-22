@@ -8,6 +8,9 @@ class Trail {
   final String description;
   final bool saved;
 
+  /// Path of a GPX file in the app's assets, if this trail has real data.
+  final String? gpxAsset;
+
   const Trail({
     required this.name,
     required this.area,
@@ -17,11 +20,15 @@ class Trail {
     this.mapSizeMb = 0,
     this.description = '',
     this.saved = false,
+    this.gpxAsset,
   });
 
-  String get distanceLabel => distanceKm == distanceKm.roundToDouble()
-      ? '${distanceKm.toInt()} km'
-      : '$distanceKm km';
+  String get distanceLabel {
+    if (distanceKm <= 0) return 'distance not set';
+    return distanceKm == distanceKm.roundToDouble()
+        ? '${distanceKm.toInt()} km'
+        : '$distanceKm km';
+  }
 
   String get summary => '$area · $difficulty · $distanceLabel';
 

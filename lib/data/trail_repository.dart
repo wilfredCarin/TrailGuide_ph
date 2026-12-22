@@ -12,5 +12,5 @@ abstract class TrailRepository {
   List<OfflineMap> offlineMaps();
 
   /// The GPS line of a trail.
-  TrailRoute routeFor(Trail trail);
+  Future<TrailRoute> routeFor(Trail trail);
 }
